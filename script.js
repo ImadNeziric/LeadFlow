@@ -42,10 +42,39 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Route the sales CTAs to the safe demo instead of the live app.
+  // Keep navigation/demo links on the page, but send the pricing CTA to Stripe Checkout.
   document.querySelectorAll("[data-demo-link]").forEach((link) => {
     link.setAttribute("href", "#demo");
   });
+
+  const checkoutButton = document.querySelector(".pricing-button");
+  if (checkoutButton) {
+    checkoutButton.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const originalText = checkoutButton.textContent;
+      checkoutButton.setAttribute("aria-disabled", "true");
+      checkoutButton.style.pointerEvents = "none";
+      checkoutButton.textContent = "Opening secure checkout…";
+
+      try {
+        const response = await fetch("/api/create-checkout-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        });
+        const result = await response.json();
+        if (!response.ok || !result.url) {
+          throw new Error(result.error || "Checkout could not be started.");
+        }
+        window.location.assign(result.url);
+      } catch (error) {
+        window.alert(error.message);
+        checkoutButton.textContent = originalText;
+        checkoutButton.removeAttribute("aria-disabled");
+        checkoutButton.style.pointerEvents = "";
+      }
+    });
+  }
 
   // Demo view tabs: owner dashboard vs. customer-facing inquiry form.
   const demoTabs = document.querySelectorAll("[data-demo-tab]");
