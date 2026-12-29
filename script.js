@@ -133,5 +133,33 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Paid checkout: setup fee plus recurring monthly subscription.
+  const pricingButton = document.querySelector(".pricing-button");
+  if (pricingButton) {
+    pricingButton.addEventListener("click", async (event) => {
+      event.preventDefault();
+      if (pricingButton.dataset.loading === "true") return;
+      pricingButton.dataset.loading = "true";
+      const originalText = pricingButton.textContent;
+      pricingButton.textContent = "Opening secure checkout…";
+      try {
+        const response = await fetch("/api/create-checkout-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        });
+        const result = await response.json();
+        if (!response.ok || !result.url) {
+          throw new Error(result.error || "Checkout could not be started.");
+        }
+        window.location.assign(result.url);
+      } catch (error) {
+        window.alert(error.message || "Unable to open checkout.");
+        pricingButton.dataset.loading = "false";
+        pricingButton.textContent = originalText;
+      }
+    });
+  }
+
   console.info("LeadFlow landing page and safe demo initialized.");
 });
